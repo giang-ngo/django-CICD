@@ -1,0 +1,72 @@
+# ===============================
+# Python
+# ===============================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ===============================
+# Django
+# ===============================
+*.log
+logs/
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Media & Static (tuỳ chọn)
+media/
+static/
+
+# Nếu bạn dùng collectstatic trong Docker thì nên ignore
+# staticfiles/
+
+# ===============================
+# Environment variables
+# ===============================
+.env
+.env.*
+!.env.example
+
+# ===============================
+# Virtual Environment
+# ===============================
+venv/
+env/
+ENV/
+.venv/
+
+# ===============================
+# VS Code / IDE
+# ===============================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===============================
+# OS
+# ===============================
+.DS_Store
+Thumbs.db
+
+# ===============================
+# Docker
+# ===============================
+*.pid
+*.seed
+*.pid.lock
+
+# Docker build cache (nếu có)
+*.tar
+
+# ===============================
+# Jenkins
+# ===============================
+workspace/
+*.log
+
+# ===============================
+# Git
+# ===============================
+*.orig

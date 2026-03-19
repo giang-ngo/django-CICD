@@ -1,0 +1,92 @@
+stages:
+  - showlog
+  - build
+  - migrate
+  - deploy
+
+variables:
+  IMAGE_NAME: django-app
+  CONTAINER_NAME: django-app
+
+  # ================= ENVIRONMENT VARIABLES =================
+  SECRET_KEY: "your SECRET_KEY"
+  DB_NAME: "your DB_NAME"
+  DB_USER: "your DB_USER"
+  DB_PASSWORD: "your DB_PASSWORD"
+  DB_HOST: "your DB_HOST"   # PostgreSQL host
+  DB_PORT: "your DB_PORT"
+
+# ================= Build stage =================
+build:
+  stage: build
+  tags:
+    - gitlab-runner
+  script:
+    - echo "Building Docker image..."
+    - docker build -t $IMAGE_NAME .
+  only:
+    - tags
+
+# ================= Migrate stage =================
+migrate:
+  stage: migrate
+  tags:
+    - gitlab-runner
+  script:
+    - docker run --rm -e SECRET_KEY=$SECRET_KEY -e DB_NAME=$DB_NAME -e DB_USER=$DB_USER -e DB_PASSWORD=$DB_PASSWORD -e DB_HOST=$DB_HOST -e DB_PORT=$DB_PORT $IMAGE_NAME python manage.py migrate
+    - docker run --rm -e SECRET_KEY=$SECRET_KEY -e DB_NAME=$DB_NAME -e DB_USER=$DB_USER -e DB_PASSWORD=$DB_PASSWORD -e DB_HOST=$DB_HOST -e DB_PORT=$DB_PORT $IMAGE_NAME python manage.py collectstatic --noinput
+  only:
+    - tags
+
+
+deploy:
+  stage: deploy
+  tags:
+    - gitlab-runner
+  when: manual
+  script:
+    - |
+      if [ "$GITLAB_USER_LOGIN" == "giang" ]; then
+        echo "Stopping old container..."
+        docker stop $CONTAINER_NAME || true
+        docker rm $CONTAINER_NAME || true
+
+        echo "Running new container..."
+        docker run -d \
+          --name $CONTAINER_NAME \
+          -p 8000:8000 \
+          -e SECRET_KEY=$SECRET_KEY \
+          -e DB_NAME=$DB_NAME \
+          -e DB_USER=$DB_USER \
+          -e DB_PASSWORD=$DB_PASSWORD \
+          -e DB_HOST=$DB_HOST \
+          -e DB_PORT=$DB_PORT \
+          $IMAGE_NAME
+      else
+        echo "Permission denied"
+        exit 1
+      fi
+  only:
+    - tags
+
+    
+showlog:
+  stage: showlog
+  tags:
+    - gitlab-runner
+  when: manual
+  script:
+    - echo "===== SERVER INFO ====="
+    - whoami
+    - hostname
+    - pwd
+    - echo "===== SYSTEM ====="
+    - uname -a
+    - echo "===== DOCKER ====="
+    - docker ps -a
+    - docker images
+    - echo "===== PORT ====="
+    - ss -tulpn | grep 8000 || true
+  only:
+    - tags
+
